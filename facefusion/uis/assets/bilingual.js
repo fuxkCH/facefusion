@@ -8,6 +8,11 @@
 	var SKIP_SELECTOR = 'script,style,textarea,input,code,pre,noscript,[data-ff-lang-switch]';
 	var currentLocale = null;
 	var savedLocale = readSavedLocale();
+	var restoreTarget = savedLocale;
+	var restoreTimer = null;
+	var pendingLocale = null;
+	var lastStoreValue = null;
+	var initialLocaleResolved = false;
 	var gradioModule = null;
 	var originalText = new WeakMap();
 	var translatedNodes = new Set();
@@ -275,10 +280,32 @@
 
 	function applyGradioLocale(locale) {
 		if (gradioModule && typeof gradioModule.e === 'function') {
-			gradioModule.e(locale);
-			return true;
+			try {
+				var result = gradioModule.e(locale);
+				if (result && typeof result.catch === 'function') {
+					result.catch(function (error) {
+						console.warn('[facefusion-i18n] unable to apply Gradio locale', error);
+					});
+				}
+				return true;
+			} catch (error) {
+				console.warn('[facefusion-i18n] unable to apply Gradio locale', error);
+			}
 		}
 		return false;
+	}
+
+	function scheduleRestoreClear(locale) {
+		if (restoreTimer) {
+			window.clearTimeout(restoreTimer);
+		}
+		restoreTimer = window.setTimeout(function () {
+			if (restoreTarget === locale) {
+				restoreTarget = null;
+				pendingLocale = null;
+			}
+			restoreTimer = null;
+		}, 600);
 	}
 
 	function setLocale(locale) {
@@ -289,6 +316,17 @@
 		savedLocale = normalized;
 		writeSavedLocale(normalized);
 		setLocaleState(normalized);
+		initialLocaleResolved = true;
+		if (restoreTimer) {
+			window.clearTimeout(restoreTimer);
+			restoreTimer = null;
+		}
+		if (pendingLocale === null && lastStoreValue !== null && String(lastStoreValue) === normalized) {
+			restoreTarget = null;
+			return;
+		}
+		pendingLocale = normalized;
+		restoreTarget = normalized;
 		if (!applyGradioLocale(normalized)) {
 			console.warn('[facefusion-i18n] Gradio locale module is not ready yet, applied DOM translation only');
 		}
@@ -298,16 +336,35 @@
 		if (value === undefined || value === null || value === '') {
 			return;
 		}
-		var normalized = normalizeLocale(value);
 		var raw = String(value);
-		if (savedLocale) {
-			if (normalized !== savedLocale || raw !== savedLocale) {
-				applyGradioLocale(savedLocale);
+		var normalized = normalizeLocale(raw);
+		lastStoreValue = raw;
+		if (restoreTarget) {
+			if (raw === restoreTarget) {
+				pendingLocale = null;
+				initialLocaleResolved = true;
+				setLocaleState(normalized);
+				scheduleRestoreClear(restoreTarget);
+			} else {
+				pendingLocale = restoreTarget;
+				applyGradioLocale(restoreTarget);
+			}
+			return;
+		}
+		var wasResolved = initialLocaleResolved;
+		if (!initialLocaleResolved) {
+			initialLocaleResolved = true;
+			if (!savedLocale && normalizeLocale(window.navigator.language) === LOCALE_ZH && raw !== LOCALE_ZH) {
+				pendingLocale = LOCALE_ZH;
+				restoreTarget = LOCALE_ZH;
+				setLocaleState(LOCALE_ZH);
+				applyGradioLocale(LOCALE_ZH);
 				return;
 			}
-		} else if (raw !== normalized) {
-			applyGradioLocale(normalized);
-			return;
+		}
+		if (wasResolved && (raw === LOCALE_ZH || raw === LOCALE_EN) && savedLocale !== raw) {
+			savedLocale = raw;
+			writeSavedLocale(raw);
 		}
 		setLocaleState(normalized);
 	}
@@ -409,6 +466,7 @@
 		started = true;
 		createToggle();
 		startObserver();
+		setLocaleState(savedLocale || normalizeLocale(window.navigator.language) || LOCALE_EN);
 		loadGradioModule();
 	}
 
