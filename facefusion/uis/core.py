@@ -12,6 +12,7 @@ import facefusion.uis.overrides as uis_overrides
 from facefusion import logger, metadata, state_manager, translator
 from facefusion.exit_helper import hard_exit
 from facefusion.filesystem import resolve_relative_path
+from facefusion.uis.i18n import configure_bilingual, get_bilingual_head
 from facefusion.uis.types import Component, ComponentName
 
 UI_COMPONENTS: Dict[ComponentName, Component] = {}
@@ -82,7 +83,7 @@ def init() -> None:
 
 def launch() -> None:
 	ui_layouts_total = len(state_manager.get_item('ui_layouts'))
-	with gradio.Blocks(theme = get_theme(), css = get_css(), title = metadata.get('name') + ' ' + metadata.get('version'), fill_width = True) as ui:
+	with gradio.Blocks(theme = get_theme(), css = get_css(), title = metadata.get('name') + ' ' + metadata.get('version'), fill_width = True, head = get_bilingual_head()) as ui:
 		for ui_layout in state_manager.get_item('ui_layouts'):
 			ui_layout_module = load_ui_layout_module(ui_layout)
 
@@ -93,6 +94,7 @@ def launch() -> None:
 			else:
 				ui_layout_module.render()
 				ui_layout_module.listen()
+	configure_bilingual(ui)
 
 	for ui_layout in state_manager.get_item('ui_layouts'):
 		ui_layout_module = load_ui_layout_module(ui_layout)
