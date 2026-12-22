@@ -50,8 +50,12 @@ def escape_script_json(value: str) -> str:
 def get_bilingual_head() -> str:
 	with open(resolve_relative_path('uis/assets/bilingual.js'), encoding = 'utf-8') as file:
 		script = file.read()
+	with open(resolve_relative_path('uis/assets/help_drawer.js'), encoding = 'utf-8') as file:
+		drawer_script = file.read()
+	with open(resolve_relative_path('uis/assets/help_drawer.css'), encoding = 'utf-8') as file:
+		drawer_css = file.read()
 	dom_zh = escape_script_json(json.dumps(ZH_DATA.get('dom', {}), ensure_ascii = False))
-	return '<script>window.__FF_DOM_ZH__ = ' + dom_zh + ';</script><script>' + script + '</script>'
+	return '<script>window.__FF_DOM_ZH__ = ' + dom_zh + ';</script><style>' + drawer_css + '</style><script>' + drawer_script + '\n' + script + '</script>'
 
 
 class _BlocksProxy:

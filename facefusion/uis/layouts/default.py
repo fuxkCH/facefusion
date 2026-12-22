@@ -11,8 +11,7 @@ def pre_check() -> bool:
 
 def render() -> gradio.Blocks:
 	with gradio.Blocks() as layout:
-		usage_help.render()
-		with gradio.Row():
+		with gradio.Row(elem_id = 'ff-workspace'):
 			with gradio.Column(scale = 4):
 				with gradio.Blocks():
 					about.render()
@@ -85,6 +84,7 @@ def render() -> gradio.Blocks:
 					face_detector.render()
 				with gradio.Blocks():
 					face_landmarker.render()
+		usage_help.render()
 	return layout
 
 

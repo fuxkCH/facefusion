@@ -29,7 +29,9 @@ function loadBilingual(options = {}) {
 	const warnings = [];
 	let nextTimerId = 1;
 	const storage = createStorage(options.storage);
+	let mutation;
 	const window = {
+		__FF_HELP_DRAWER__: options.drawer,
 		localStorage: storage,
 		navigator: { language: options.navigatorLanguage || 'zh-CN' },
 		__FF_DOM_ZH__: {},
@@ -49,7 +51,7 @@ function loadBilingual(options = {}) {
 	};
 	const document = {
 		readyState: options.readyState || 'loading',
-		body: null,
+		body: options.body || null,
 		addEventListener() {},
 		querySelector(selector) {
 			if (selector === '#ff-help-content-en' || selector === '#ff-help-content-zh') {
@@ -65,6 +67,7 @@ function loadBilingual(options = {}) {
 		window,
 		document,
 		Node: { ELEMENT_NODE: 1, TEXT_NODE: 3, DOCUMENT_FRAGMENT_NODE: 11 },
+		MutationObserver: class { constructor(fn) { mutation = fn; } observe() {} },
 		NodeFilter: { SHOW_TEXT: 4, FILTER_ACCEPT: 1, FILTER_REJECT: 2 },
 		performance: { getEntriesByType: () => [] },
 		console: {
@@ -79,6 +82,7 @@ function loadBilingual(options = {}) {
 		hook: window.__FF_I18N_TEST_HOOK__,
 		storage,
 		warnings,
+		mutate() { mutation([]); },
 		runTimers() {
 			const pending = [...timers.values()];
 			timers.clear();
@@ -100,6 +104,23 @@ test('help language visibility follows locale without replacing content', () => 
 	assert.equal(zh.style.display, 'none');
 	assert.equal(en.textContent, 'English guide');
 	assert.equal(zh.textContent, '中文帮助');
+});
+
+test('drawer chrome follows startup locale, top toggle, Settings and late-mount mutations', () => {
+	const calls = [];
+	const env = loadBilingual({
+		readyState: 'complete', stubDom: true, body: {}, navigatorLanguage: 'en-US',
+		drawer: { syncLocale(locale) { calls.push(locale); } }
+	});
+	assert.equal(calls.at(-1), 'en');
+	const gradio = createStore('en'); env.hook.setGradioModule(gradio.module); env.runTimers();
+	env.hook.setLocale('zh-CN');
+	assert.equal(calls.at(-1), 'zh-CN');
+	env.runTimers(); gradio.store.set('ja');
+	assert.equal(calls.at(-1), 'en');
+	const before = calls.length; env.mutate();
+	assert.ok(calls.length > before);
+	assert.equal(calls.at(-1), 'en');
 });
 
 function createStore(initialValue, options = {}) {

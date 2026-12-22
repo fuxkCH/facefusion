@@ -182,19 +182,39 @@ class TestBilingualDictionary(unittest.TestCase):
 
 
 class TestBilingualHelp(unittest.TestCase):
-	def test_help_component_is_closed_and_translatable(self):
+	def test_help_drawer_contains_both_complete_guides_and_accessible_chrome(self):
 		import gradio
 		from facefusion.uis.components import usage_help
 		with gradio.Blocks() as ui:
 			usage_help.render()
-		components = ui.get_config_file()['components']
-		accordion = next(item for item in components if item['type'] == 'accordion')
-		markdown = next(item for item in components if item['type'] == 'markdown' and item['props'].get('elem_id') == 'ff-help-content-en')
-		self.assertFalse(accordion['props']['open'])
-		self.assertIn('HELP_TITLE', str(accordion['props']['label']))
-		self.assertIn('Quick start', markdown['props']['value'])
+		config = ui.get_config_file()
+		components = config['components']
+		by_elem = {item['props'].get('elem_id'): item for item in components}
+		self.assertNotIn('accordion', [item['type'] for item in components])
+		chrome = by_elem['ff-help-entry']['props']['value'] + by_elem['ff-help-header']['props']['value']
+		for text in ('id="ff-help-toggle"', 'aria-controls="ff-usage-help"', 'aria-expanded="false"', 'id="ff-help-title"', 'id="ff-help-close"', '使用帮助', 'Usage help', '功能与画质设置 · FaceFusion 3.10.1', 'Capabilities &amp; quality settings · FaceFusion 3.10.1'):
+			self.assertIn(text, chrome)
 
-	def test_default_layout_places_help_before_work_area(self):
+		def find_layout(node, target):
+			if node.get('id') == target:
+				return node
+			for child in node.get('children', []):
+				found = find_layout(child, target)
+				if found:
+					return found
+			return None
+
+		body = find_layout(config['layout'], by_elem['ff-help-body']['id'])
+		body_ids = {child['id'] for child in body['children']}
+		for lang in ('en', 'zh'):
+			markdown = by_elem['ff-help-content-' + lang]
+			self.assertEqual('markdown', markdown['type'])
+			self.assertIn(markdown['id'], body_ids)
+			self.assertEqual(usage_help.HELP_DATA['content'][lang].strip(), markdown['props']['value'])
+			self.assertEqual(7, markdown['props']['value'].count('## '))
+			self.assertEqual(2, sum(line.startswith('| --- |') for line in markdown['props']['value'].splitlines()))
+
+	def test_default_layout_places_drawer_after_original_work_area(self):
 		from contextlib import ExitStack
 		from types import ModuleType
 		from unittest import mock
@@ -207,9 +227,17 @@ class TestBilingualHelp(unittest.TestCase):
 		config = ui.get_config_file()
 		by_id = {item['id']: item for item in config['components']}
 		children = config['layout']['children']
-		self.assertEqual('accordion', by_id[children[0]['id']]['type'])
-		self.assertFalse(by_id[children[0]['id']]['props']['open'])
-		self.assertEqual('row', by_id[children[1]['id']]['type'])
+		work = by_id[children[0]['id']]
+		self.assertEqual('row', work['type'])
+		self.assertEqual('ff-workspace', work['props']['elem_id'])
+		self.assertEqual([4, 4, 7], [by_id[child['id']]['props']['scale'] for child in children[0]['children']])
+		self.assertEqual('ff-help-mount', by_id[children[1]['id']]['props']['elem_id'])
+
+	def test_head_includes_local_drawer_resources_before_locale_script(self):
+		head = i18n.get_bilingual_head()
+		self.assertIn('--ff-help-width', head)
+		self.assertIn('window.__FF_HELP_DRAWER__ =', head)
+		self.assertLess(head.index('window.__FF_HELP_DRAWER__ ='), head.index("var STORAGE_KEY = 'facefusion_locale'"))
 
 	def test_help_translations(self):
 		translations = i18n.get_i18n().translations_dict

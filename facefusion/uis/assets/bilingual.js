@@ -287,6 +287,9 @@
 			englishHelp.style.display = currentLocale === LOCALE_ZH ? 'none' : '';
 			chineseHelp.style.display = currentLocale === LOCALE_ZH ? '' : 'none';
 		}
+		if (window.__FF_HELP_DRAWER__) {
+			window.__FF_HELP_DRAWER__.syncLocale(currentLocale);
+		}
 	}
 
 	function applyGradioLocale(locale) {
