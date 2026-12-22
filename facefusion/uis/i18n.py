@@ -19,7 +19,15 @@ ZH_DATA = load_zh_data()
 
 def get_i18n() -> I18n:
 	labels = ZH_DATA.get('labels', {})
-	return I18n(en = {key: key for key in labels}, zh = labels, **{ 'zh-CN': labels })
+	en = {key: key for key in labels}
+	zh = dict(labels)
+	with open(resolve_relative_path('uis/assets/help_guide.json'), encoding = 'utf-8') as file:
+		help_data = json.load(file)
+	for section in ('title', 'content'):
+		key = 'HELP_' + section.upper()
+		en[key] = help_data[section]['en']
+		zh[key] = help_data[section]['zh']
+	return I18n(en = en, zh = zh, **{ 'zh-CN': zh })
 
 
 def localize_config(config: Dict[str, Any]) -> Dict[str, Any]:

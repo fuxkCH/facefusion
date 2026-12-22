@@ -181,5 +181,15 @@ class TestBilingualDictionary(unittest.TestCase):
 		self.assertIsInstance(ui.launch_kwargs['i18n'], gradio.i18n.I18n)
 
 
+class TestBilingualHelp(unittest.TestCase):
+	def test_help_translations(self):
+		translations = i18n.get_i18n().translations_dict
+		for key in ('HELP_TITLE', 'HELP_CONTENT'):
+			self.assertIn(key, translations['en'])
+			self.assertTrue(translations['en'][key])
+			self.assertNotEqual(translations['en'][key], translations['zh'][key])
+			self.assertEqual(translations['zh'][key], translations['zh-CN'][key])
+
+
 if __name__ == '__main__':
 	unittest.main()
