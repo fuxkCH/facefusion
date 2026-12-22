@@ -33,3 +33,25 @@ def localize_config(config: Dict[str, Any]) -> Dict[str, Any]:
 			if isinstance(value, str) and value in labels and not value.startswith(I18N_MARKER):
 				props[prop] = str(I18nData(value))
 	return config
+
+
+def get_bilingual_head() -> str:
+	with open(resolve_relative_path('uis/assets/bilingual.js'), encoding = 'utf-8') as file:
+		script = file.read()
+	dom_zh = json.dumps(ZH_DATA.get('dom', {}), ensure_ascii = False)
+	return '<script>window.__FF_DOM_ZH__ = ' + dom_zh + ';</script><script>' + script + '</script>'
+
+
+def configure_bilingual(ui: Any) -> None:
+	original_get_config_file = ui.get_config_file
+	original_launch = ui.launch
+
+	def get_config_file_localized() -> Dict[str, Any]:
+		return localize_config(original_get_config_file())
+
+	def launch_with_i18n(*args: Any, **kwargs: Any) -> Any:
+		kwargs.setdefault('i18n', get_i18n())
+		return original_launch(*args, **kwargs)
+
+	ui.get_config_file = get_config_file_localized
+	ui.launch = launch_with_i18n
