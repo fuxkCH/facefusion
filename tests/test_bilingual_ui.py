@@ -182,6 +182,35 @@ class TestBilingualDictionary(unittest.TestCase):
 
 
 class TestBilingualHelp(unittest.TestCase):
+	def test_help_component_is_closed_and_translatable(self):
+		import gradio
+		from facefusion.uis.components import usage_help
+		with gradio.Blocks() as ui:
+			usage_help.render()
+		components = ui.get_config_file()['components']
+		accordion = next(item for item in components if item['type'] == 'accordion')
+		markdown = next(item for item in components if item['type'] == 'markdown')
+		self.assertFalse(accordion['props']['open'])
+		self.assertIn('HELP_TITLE', str(accordion['props']['label']))
+		self.assertIn('HELP_CONTENT', markdown['props']['value'])
+
+	def test_default_layout_places_help_before_work_area(self):
+		from contextlib import ExitStack
+		from types import ModuleType
+		from unittest import mock
+		from facefusion.uis.layouts import default
+		with ExitStack() as stack:
+			for name, module in vars(default).items():
+				if isinstance(module, ModuleType) and module.__name__.startswith('facefusion.uis.components.') and name != 'usage_help':
+					stack.enter_context(mock.patch.object(module, 'render'))
+			ui = default.render()
+		config = ui.get_config_file()
+		by_id = {item['id']: item for item in config['components']}
+		children = config['layout']['children']
+		self.assertEqual('accordion', by_id[children[0]['id']]['type'])
+		self.assertFalse(by_id[children[0]['id']]['props']['open'])
+		self.assertEqual('row', by_id[children[1]['id']]['type'])
+
 	def test_help_translations(self):
 		translations = i18n.get_i18n().translations_dict
 		for key in ('HELP_TITLE', 'HELP_CONTENT'):
