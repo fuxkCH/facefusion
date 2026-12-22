@@ -470,6 +470,24 @@
 		loadGradioModule();
 	}
 
+	if (window.__FF_I18N_TEST_HOOK__) {
+		window.__FF_I18N_TEST_HOOK__ = {
+			setLocale: setLocale,
+			handleStoreLocale: handleStoreLocale,
+			setGradioModule: startGradioSync,
+			getState: function () {
+				return {
+					currentLocale: currentLocale,
+					savedLocale: savedLocale,
+					restoreTarget: restoreTarget,
+					pendingLocale: pendingLocale,
+					lastStoreValue: lastStoreValue,
+					initialLocaleResolved: initialLocaleResolved
+				};
+			}
+		};
+	}
+
 	if (document.readyState === 'loading') {
 		document.addEventListener('DOMContentLoaded', start);
 	} else {
