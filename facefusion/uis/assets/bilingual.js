@@ -234,6 +234,7 @@
 	}
 
 	function handleMutations(mutations) {
+		updateHelpVisibility();
 		if (currentLocale !== LOCALE_ZH) {
 			return;
 		}
@@ -275,6 +276,16 @@
 			translateSubtree(document.body);
 		} else {
 			restoreAll();
+		}
+		updateHelpVisibility();
+	}
+
+	function updateHelpVisibility() {
+		var englishHelp = document.querySelector('#ff-help-content-en');
+		var chineseHelp = document.querySelector('#ff-help-content-zh');
+		if (englishHelp && chineseHelp) {
+			englishHelp.style.display = currentLocale === LOCALE_ZH ? 'none' : '';
+			chineseHelp.style.display = currentLocale === LOCALE_ZH ? '' : 'none';
 		}
 	}
 

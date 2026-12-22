@@ -51,7 +51,10 @@ function loadBilingual(options = {}) {
 		readyState: options.readyState || 'loading',
 		body: null,
 		addEventListener() {},
-		querySelector() {
+		querySelector(selector) {
+			if (selector === '#ff-help-content-en' || selector === '#ff-help-content-zh') {
+				return options.helpNodes ? options.helpNodes[selector] : null;
+			}
 			return options.stubDom ? {} : null;
 		},
 		querySelectorAll() {
@@ -84,6 +87,20 @@ function loadBilingual(options = {}) {
 	};
 }
 
+
+test('help language visibility follows locale without replacing content', () => {
+	const en = { style: {}, textContent: 'English guide' };
+	const zh = { style: {}, textContent: '中文帮助' };
+	const env = loadBilingual({ helpNodes: { '#ff-help-content-en': en, '#ff-help-content-zh': zh } });
+	env.hook.setLocale('zh-CN');
+	assert.equal(en.style.display, 'none');
+	assert.equal(zh.style.display, '');
+	env.hook.setLocale('en');
+	assert.equal(en.style.display, '');
+	assert.equal(zh.style.display, 'none');
+	assert.equal(en.textContent, 'English guide');
+	assert.equal(zh.textContent, '中文帮助');
+});
 
 function createStore(initialValue, options = {}) {
 	const subscribers = [];

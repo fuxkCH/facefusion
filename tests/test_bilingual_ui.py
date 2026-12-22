@@ -189,10 +189,10 @@ class TestBilingualHelp(unittest.TestCase):
 			usage_help.render()
 		components = ui.get_config_file()['components']
 		accordion = next(item for item in components if item['type'] == 'accordion')
-		markdown = next(item for item in components if item['type'] == 'markdown')
+		markdown = next(item for item in components if item['type'] == 'markdown' and item['props'].get('elem_id') == 'ff-help-content-en')
 		self.assertFalse(accordion['props']['open'])
 		self.assertIn('HELP_TITLE', str(accordion['props']['label']))
-		self.assertIn('HELP_CONTENT', markdown['props']['value'])
+		self.assertIn('Quick start', markdown['props']['value'])
 
 	def test_default_layout_places_help_before_work_area(self):
 		from contextlib import ExitStack
@@ -218,6 +218,16 @@ class TestBilingualHelp(unittest.TestCase):
 			self.assertTrue(translations['en'][key])
 			self.assertNotEqual(translations['en'][key], translations['zh'][key])
 			self.assertEqual(translations['zh'][key], translations['zh-CN'][key])
+		en = translations['en']['HELP_CONTENT']
+		zh = translations['zh']['HELP_CONTENT']
+		for term in ('hyperswap_1a_256', 'gfpgan_1.4', '256x256', '512x512', 'veryfast', 'medium', 'quality', 'preset', 'FPS', '1080p'):
+			self.assertIn(term, en)
+		for term in ('hyperswap_1a_256', 'gfpgan_1.4', '256x256', '512x512', '建议', '质量', '预设', '帧率', '1080p'):
+			self.assertIn(term, zh)
+		from facefusion.processors.modules.face_enhancer import choices as enhancer_choices
+		from facefusion.processors.modules.face_swapper import choices as swapper_choices
+		self.assertIn('hyperswap_1a_256', swapper_choices.face_swapper_models)
+		self.assertIn('gfpgan_1.4', enhancer_choices.face_enhancer_models)
 
 
 if __name__ == '__main__':
