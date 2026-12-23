@@ -30,6 +30,8 @@
 	flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden;
 	overscroll-behavior: contain; padding: 0 20px 24px; gap: 0;
 }
+/* Gradio blocks set overflow inline; the body alone owns vertical scrolling. */
+#ff-help-toc, #ff-help-content-en, #ff-help-content-zh { flex: 0 0 auto; overflow: visible !important; }
 #ff-help-toc { display: flex; flex-wrap: wrap; gap: 7px; padding: 16px 0; }
 #ff-help-toc a {
 	font-size: 12px; line-height: 1.5; color: inherit; text-decoration: none;
