@@ -124,6 +124,17 @@ test('escape_returns_focus_only_when_help_is_open', () => {
 	assert.equal(e.document.activeElement, e.input);
 });
 
+test('workspace_escape_does_not_close_help_or_steal_focus', () => {
+	const e = environment(); e.api.syncLocale('en');
+	e.emit('click', e.nodes['#ff-help-toggle']);
+	e.document.activeElement = e.input;
+	// Gradio dropdowns handle Escape without preventing its document-level default.
+	const event = e.emit('keydown', e.input, { key: 'Escape' });
+	assert.equal(e.nodes['#ff-usage-help'].hidden, false);
+	assert.equal(e.document.activeElement, e.input);
+	assert.notEqual(event.prevented, true);
+});
+
 test('late_mount_uses_latest_locale_and_binds_once', () => {
 	const e = environment(true); e.api.syncLocale('zh-CN'); e.mount();
 	e.mutate(); e.mutate();

@@ -111,7 +111,7 @@
 	function start() {
 		document.addEventListener('click', handleClick);
 		document.addEventListener('keydown', function (event) {
-			if (isOpen && event.key === 'Escape' && !event.defaultPrevented) {
+			if (isOpen && event.key === 'Escape' && !event.defaultPrevented && drawer.contains(document.activeElement)) {
 				event.preventDefault();
 				closeHelp();
 			}
